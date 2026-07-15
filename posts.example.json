@@ -1,0 +1,17 @@
+[
+  {
+    "id": "welcome-post",
+    "caption": "Sunset over the city 🌇 #skyshot",
+    "imageUrl": "https://example.com/images/sunset.jpg",
+    "scheduledFor": "2026-07-20T18:00:00.000Z",
+    "status": "pending"
+  },
+  {
+    "id": "reel-demo",
+    "caption": "Behind the scenes 🎬",
+    "videoUrl": "https://example.com/videos/bts.mp4",
+    "mediaType": "REELS",
+    "scheduledFor": "2026-07-21T12:30:00.000Z",
+    "status": "pending"
+  }
+]

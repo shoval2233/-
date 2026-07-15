@@ -1,0 +1,19 @@
+{
+  "name": "skyshot-instagram-scheduler",
+  "version": "1.0.0",
+  "description": "Schedule and auto-publish posts to an Instagram Business/Creator account via the official Instagram Graph API.",
+  "type": "module",
+  "bin": {
+    "ig-scheduler": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "add": "node src/add.js",
+    "list": "node src/list.js",
+    "check-token": "node src/check-token.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
