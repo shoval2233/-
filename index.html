@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="יומן מסחר — מעקב עסקאות, ניתוח ביצועים וסטטיסטיקות" />
+  <title>יומן מסחר</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="dark">
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">₪</div>
+        <div class="brand-text">
+          <span class="brand-title">יומן מסחר</span>
+          <span class="brand-sub">Trading Journal</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item is-active" data-view="dashboard">
+          <span class="nav-ico">📊</span><span>לוח בקרה</span>
+        </button>
+        <button class="nav-item" data-view="trades">
+          <span class="nav-ico">📒</span><span>עסקאות</span>
+        </button>
+        <button class="nav-item" data-view="analytics">
+          <span class="nav-ico">📈</span><span>ניתוח</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-ico">⚙️</span><span>הגדרות</span>
+        </button>
+      </nav>
+      <div class="sidebar-foot">
+        <button class="btn btn-primary btn-block" id="quickAddBtn">+ עסקה חדשה</button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-toggle" id="menuToggle" aria-label="תפריט">☰</button>
+        <h1 class="page-title" id="pageTitle">לוח בקרה</h1>
+        <div class="topbar-actions">
+          <select id="rangeFilter" class="select select-sm" title="טווח זמן">
+            <option value="all">כל הזמן</option>
+            <option value="7">7 ימים</option>
+            <option value="30">30 יום</option>
+            <option value="90">90 יום</option>
+            <option value="365">שנה</option>
+          </select>
+          <button class="icon-btn" id="themeToggle" aria-label="החלף ערכת נושא" title="ערכת נושא">🌙</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- Dashboard -->
+        <section class="view is-active" id="view-dashboard">
+          <div class="stat-grid" id="statGrid"></div>
+          <div class="panel-row">
+            <div class="panel panel-grow">
+              <div class="panel-head">
+                <h2>עקומת הון</h2>
+                <span class="panel-sub" id="equitySub"></span>
+              </div>
+              <div class="chart-wrap"><svg id="equityChart" class="chart"></svg></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h2>יחס ניצחונות</h2></div>
+              <div class="donut-wrap">
+                <svg id="winDonut" viewBox="0 0 120 120" class="donut"></svg>
+                <div class="donut-center" id="donutCenter"></div>
+              </div>
+              <div class="donut-legend" id="donutLegend"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>עסקאות אחרונות</h2>
+              <button class="btn btn-ghost btn-sm" data-jump="trades">הצג הכל</button>
+            </div>
+            <div id="recentTrades"></div>
+          </div>
+        </section>
+
+        <!-- Trades -->
+        <section class="view" id="view-trades">
+          <div class="toolbar">
+            <input type="search" id="searchInput" class="input" placeholder="חיפוש לפי סימבול, אסטרטגיה, הערות…" />
+            <select id="resultFilter" class="select select-sm">
+              <option value="all">כל התוצאות</option>
+              <option value="win">רווח</option>
+              <option value="loss">הפסד</option>
+              <option value="open">פתוחות</option>
+            </select>
+            <select id="sideFilter" class="select select-sm">
+              <option value="all">כל הכיוונים</option>
+              <option value="long">לונג</option>
+              <option value="short">שורט</option>
+            </select>
+            <div class="toolbar-spacer"></div>
+            <button class="btn btn-primary" id="addTradeBtn">+ עסקה</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="tradesTable">
+              <thead>
+                <tr>
+                  <th>תאריך</th><th>סימבול</th><th>כיוון</th>
+                  <th>כניסה</th><th>יציאה</th><th>כמות</th>
+                  <th>אסטרטגיה</th><th>P&L</th><th>%</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="tradesBody"></tbody>
+            </table>
+            <div class="empty" id="tradesEmpty" hidden>
+              <div class="empty-ico">📭</div>
+              <p>אין עסקאות להצגה</p>
+              <button class="btn btn-primary" id="emptyAddBtn">הוסף עסקה ראשונה</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Analytics -->
+        <section class="view" id="view-analytics">
+          <div class="stat-grid stat-grid-sm" id="analyticsStats"></div>
+          <div class="panel-row">
+            <div class="panel panel-grow">
+              <div class="panel-head"><h2>P&L לפי חודש</h2></div>
+              <div class="chart-wrap"><svg id="monthChart" class="chart"></svg></div>
+            </div>
+            <div class="panel panel-grow">
+              <div class="panel-head"><h2>ביצועים לפי אסטרטגיה</h2></div>
+              <div id="strategyBars"></div>
+            </div>
+          </div>
+          <div class="panel-row">
+            <div class="panel panel-grow">
+              <div class="panel-head"><h2>ביצועים לפי סימבול</h2></div>
+              <div id="symbolBars"></div>
+            </div>
+            <div class="panel panel-grow">
+              <div class="panel-head"><h2>לפי יום בשבוע</h2></div>
+              <div id="weekdayBars"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section class="view" id="view-settings">
+          <div class="panel">
+            <div class="panel-head"><h2>נתונים</h2></div>
+            <p class="muted">כל הנתונים נשמרים מקומית בדפדפן שלך (localStorage). שום דבר אינו נשלח לשרת.</p>
+            <div class="btn-row">
+              <button class="btn" id="exportJsonBtn">ייצוא JSON</button>
+              <button class="btn" id="exportCsvBtn">ייצוא CSV</button>
+              <button class="btn" id="importBtn">ייבוא JSON</button>
+              <input type="file" id="importFile" accept="application/json" hidden />
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-ghost" id="seedBtn">טען נתוני דמו</button>
+              <button class="btn btn-danger" id="clearBtn">מחק את כל הנתונים</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>הון התחלתי</h2></div>
+            <p class="muted">משמש לחישוב עקומת ההון ואחוזי תשואה על התיק.</p>
+            <div class="field field-inline">
+              <label for="startingCapital">הון בסיס</label>
+              <input type="number" id="startingCapital" class="input" min="0" step="100" />
+              <button class="btn btn-primary" id="saveCapitalBtn">שמור</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>אודות</h2></div>
+            <p class="muted">יומן מסחר — כלי אישי למעקב, ניתוח ושיפור ביצועי מסחר. עובד לחלוטין בדפדפן, ללא צורך בחשבון.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Trade Modal -->
+  <div class="modal" id="tradeModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 id="modalTitle">עסקה חדשה</h2>
+        <button class="icon-btn" data-close aria-label="סגור">✕</button>
+      </div>
+      <form id="tradeForm" class="modal-body">
+        <input type="hidden" id="tradeId" />
+        <div class="form-grid">
+          <div class="field">
+            <label for="f_symbol">סימבול *</label>
+            <input type="text" id="f_symbol" class="input" required placeholder="AAPL, BTC, EUR/USD…" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="f_side">כיוון *</label>
+            <select id="f_side" class="select">
+              <option value="long">לונג (Long)</option>
+              <option value="short">שורט (Short)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f_date">תאריך כניסה *</label>
+            <input type="date" id="f_date" class="input" required />
+          </div>
+          <div class="field">
+            <label for="f_exitDate">תאריך יציאה</label>
+            <input type="date" id="f_exitDate" class="input" />
+          </div>
+          <div class="field">
+            <label for="f_entry">מחיר כניסה *</label>
+            <input type="number" id="f_entry" class="input" step="any" required placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="f_exit">מחיר יציאה</label>
+            <input type="number" id="f_exit" class="input" step="any" placeholder="ריק = עסקה פתוחה" />
+          </div>
+          <div class="field">
+            <label for="f_qty">כמות *</label>
+            <input type="number" id="f_qty" class="input" step="any" required placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_fees">עמלות</label>
+            <input type="number" id="f_fees" class="input" step="any" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="f_strategy">אסטרטגיה / סטאפ</label>
+            <input type="text" id="f_strategy" class="input" list="strategyList" placeholder="Breakout, Pullback…" autocomplete="off" />
+            <datalist id="strategyList"></datalist>
+          </div>
+          <div class="field">
+            <label for="f_mood">רגש / משמעת</label>
+            <select id="f_mood" class="select">
+              <option value="">—</option>
+              <option value="disciplined">ממושמע</option>
+              <option value="confident">בטוח</option>
+              <option value="neutral">ניטרלי</option>
+              <option value="fomo">FOMO</option>
+              <option value="revenge">נקמה</option>
+              <option value="fearful">חשש</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f_notes">הערות</label>
+          <textarea id="f_notes" class="input" rows="3" placeholder="מה עבד? מה אפשר לשפר?"></textarea>
+        </div>
+        <div class="pnl-preview" id="pnlPreview"></div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close>ביטול</button>
+          <button type="submit" class="btn btn-primary">שמירה</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
