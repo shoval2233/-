@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="יומן מסחר — מעקב עסקאות, סטטיסטיקות וניתוח ביצועים" />
+  <title>יומן מסחר</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">₪</div>
+        <div class="brand-text">
+          <strong>יומן מסחר</strong>
+          <span>מעקב וניתוח</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-view="dashboard">
+          <span class="nav-icon">📊</span> לוח בקרה
+        </button>
+        <button class="nav-btn" data-view="trades">
+          <span class="nav-icon">📒</span> עסקאות
+        </button>
+        <button class="nav-btn" data-view="analytics">
+          <span class="nav-icon">📈</span> ניתוח
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="btn-add" class="btn btn-primary btn-block">+ עסקה חדשה</button>
+        <div class="io-row">
+          <button id="btn-export" class="btn btn-ghost btn-sm">ייצוא</button>
+          <button id="btn-import" class="btn btn-ghost btn-sm">ייבוא</button>
+          <input type="file" id="file-import" accept="application/json" hidden />
+        </div>
+        <button id="btn-theme" class="btn btn-ghost btn-sm btn-block">🌙 מצב כהה</button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <!-- Dashboard -->
+      <section class="view" id="view-dashboard">
+        <header class="view-head">
+          <h1>לוח בקרה</h1>
+          <p class="muted">סקירה כללית של הביצועים שלך</p>
+        </header>
+
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>עקומת הון</h2>
+            <span class="muted" id="equity-sub">רווח/הפסד מצטבר לאורך זמן</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="equity-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>עסקאות אחרונות</h2>
+            <button class="link-btn" data-view="trades">הצג הכל →</button>
+          </div>
+          <div id="recent-trades"></div>
+        </div>
+      </section>
+
+      <!-- Trades -->
+      <section class="view hidden" id="view-trades">
+        <header class="view-head">
+          <h1>עסקאות</h1>
+          <div class="filters">
+            <input type="search" id="search" placeholder="חיפוש לפי סימבול / אסטרטגיה…" />
+            <select id="filter-result">
+              <option value="all">כל התוצאות</option>
+              <option value="win">רווחיות</option>
+              <option value="loss">הפסדיות</option>
+              <option value="open">פתוחות</option>
+            </select>
+          </div>
+        </header>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="trades-table">
+              <thead>
+                <tr>
+                  <th>תאריך</th>
+                  <th>סימבול</th>
+                  <th>כיוון</th>
+                  <th>כניסה</th>
+                  <th>יציאה</th>
+                  <th>כמות</th>
+                  <th>רווח/הפסד</th>
+                  <th>אסטרטגיה</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="trades-body"></tbody>
+            </table>
+          </div>
+          <div id="trades-empty" class="empty hidden">
+            <div class="empty-icon">📭</div>
+            <p>אין עסקאות עדיין. הוסף את העסקה הראשונה שלך.</p>
+            <button class="btn btn-primary" onclick="document.getElementById('btn-add').click()">+ עסקה חדשה</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Analytics -->
+      <section class="view hidden" id="view-analytics">
+        <header class="view-head">
+          <h1>ניתוח ביצועים</h1>
+          <p class="muted">פילוח לפי סימבול ואסטרטגיה</p>
+        </header>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>רווח/הפסד לפי סימבול</h2></div>
+            <div id="by-symbol"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>ביצועים לפי אסטרטגיה</h2></div>
+            <div id="by-strategy"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>התפלגות תוצאות</h2></div>
+          <div class="chart-wrap short">
+            <canvas id="dist-chart"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop hidden" id="modal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modal-title">עסקה חדשה</h2>
+        <button class="icon-btn" id="modal-close">✕</button>
+      </div>
+      <form id="trade-form" class="form">
+        <input type="hidden" id="f-id" />
+        <div class="form-row">
+          <label>סימבול
+            <input type="text" id="f-symbol" placeholder="AAPL" required />
+          </label>
+          <label>כיוון
+            <select id="f-direction">
+              <option value="long">לונג</option>
+              <option value="short">שורט</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>מחיר כניסה
+            <input type="number" id="f-entry" step="any" placeholder="0.00" required />
+          </label>
+          <label>מחיר יציאה <span class="hint">(השאר ריק לעסקה פתוחה)</span>
+            <input type="number" id="f-exit" step="any" placeholder="0.00" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>כמות
+            <input type="number" id="f-qty" step="any" placeholder="100" required />
+          </label>
+          <label>תאריך
+            <input type="date" id="f-date" required />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>אסטרטגיה
+            <input type="text" id="f-strategy" placeholder="פריצה, מגמה…" />
+          </label>
+          <label>עמלות
+            <input type="number" id="f-fees" step="any" placeholder="0" />
+          </label>
+        </div>
+        <label>הערות
+          <textarea id="f-notes" rows="3" placeholder="לקחים, רגשות, סקירת השוק…"></textarea>
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="btn-delete" style="display:none">מחק</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" id="btn-cancel">ביטול</button>
+          <button type="submit" class="btn btn-primary">שמור עסקה</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
