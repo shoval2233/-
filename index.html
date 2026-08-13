@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>יומן מסחר</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-elev: #161b22;
+    --bg-elev-2: #1c2330;
+    --border: #2a3341;
+    --text: #e6edf3;
+    --text-dim: #9aa7b4;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59,130,246,.15);
+    --green: #22c55e;
+    --green-soft: rgba(34,197,94,.14);
+    --red: #ef4444;
+    --red-soft: rgba(239,68,68,.14);
+    --amber: #f59e0b;
+    --shadow: 0 8px 24px rgba(0,0,0,.35);
+    --radius: 14px;
+    --font: 'Segoe UI', 'Assistant', system-ui, -apple-system, Arial, sans-serif;
+  }
+  [data-theme="light"] {
+    --bg: #f4f6fa;
+    --bg-elev: #ffffff;
+    --bg-elev-2: #eef1f6;
+    --border: #dfe4ec;
+    --text: #1a2230;
+    --text-dim: #5c6674;
+    --accent: #2563eb;
+    --accent-soft: rgba(37,99,235,.1);
+    --green: #16a34a;
+    --green-soft: rgba(22,163,74,.12);
+    --red: #dc2626;
+    --red-soft: rgba(220,38,38,.1);
+    --shadow: 0 8px 24px rgba(20,30,50,.1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 18px 60px; }
+
+  /* Header */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; flex-wrap: wrap; margin-bottom: 22px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), #22c55e);
+    display: grid; place-items: center; font-size: 22px;
+    box-shadow: var(--shadow);
+  }
+  .brand h1 { font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
+  .brand p { font-size: 12.5px; color: var(--text-dim); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button, .btn {
+    font-family: inherit; font-size: 13.5px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--bg-elev);
+    color: var(--text); padding: 8px 14px; border-radius: 10px;
+    transition: .16s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:hover, .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn-primary:hover { background: #2563eb; }
+
+  /* Stats grid */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px;
+  }
+  .stat .label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .stat .value { font-size: 24px; font-weight: 700; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+  .stat .sub { font-size: 11.5px; color: var(--text-dim); margin-top: 3px; }
+  .pos { color: var(--green); } .neg { color: var(--red); }
+
+  /* Panels */
+  .panel {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px; margin-bottom: 20px;
+  }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+  .panel-head h2 { font-size: 15px; font-weight: 600; }
+
+  /* Chart */
+  .chart-box { position: relative; width: 100%; height: 240px; }
+  svg { width: 100%; height: 100%; overflow: visible; }
+  .empty-hint { color: var(--text-dim); font-size: 13px; text-align: center; padding: 40px 0; }
+
+  /* Form */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; color: var(--text-dim); }
+  input, select, textarea {
+    font-family: inherit; font-size: 13.5px; color: var(--text);
+    background: var(--bg-elev-2); border: 1px solid var(--border);
+    border-radius: 9px; padding: 9px 11px; width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea { resize: vertical; min-height: 44px; }
+  .seg { display: inline-flex; background: var(--bg-elev-2); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+  .seg button { border: none; border-radius: 0; background: transparent; padding: 9px 16px; flex: 1; }
+  .seg button.active-long { background: var(--green-soft); color: var(--green); font-weight: 600; }
+  .seg button.active-short { background: var(--red-soft); color: var(--red); font-weight: 600; }
+  .form-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+
+  /* Filters */
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .filters input, .filters select { width: auto; min-width: 130px; }
+
+  /* Table */
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 12px; text-align: right; white-space: nowrap; }
+  th { color: var(--text-dim); font-weight: 600; font-size: 11.5px; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
+  th:hover { color: var(--text); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: .12s; }
+  tbody tr:hover { background: var(--bg-elev-2); }
+  td.num { font-variant-numeric: tabular-nums; }
+  .pill { padding: 3px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .pill-long { background: var(--green-soft); color: var(--green); }
+  .pill-short { background: var(--red-soft); color: var(--red); }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 11px; margin-inline-end: 4px; }
+  .row-actions button { padding: 5px 8px; font-size: 12px; }
+  .icon-btn { background: transparent; border: none; padding: 5px; color: var(--text-dim); }
+  .icon-btn:hover { color: var(--accent); transform: none; }
+  .del:hover { color: var(--red); }
+
+  /* Modal */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-start; justify-content: center; padding: 30px 16px; z-index: 50; overflow-y: auto; }
+  .overlay.open { display: flex; }
+  .modal { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 16px; padding: 22px; width: 100%; max-width: 640px; box-shadow: var(--shadow); }
+  .modal h2 { font-size: 17px; margin-bottom: 16px; }
+
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--bg-elev-2); border: 1px solid var(--border); color: var(--text); padding: 11px 18px; border-radius: 10px; font-size: 13.5px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: .25s; z-index: 100; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .muted { color: var(--text-dim); }
+  @media (max-width: 560px) { .brand p { display: none; } .stat .value { font-size: 20px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">📈</div>
+      <div>
+        <h1>יומן מסחר</h1>
+        <p>עקוב, נתח ושפר את הביצועים שלך</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="addBtn" class="btn-primary">➕ עסקה חדשה</button>
+      <button id="exportBtn" title="ייצוא לקובץ">⬇️ ייצוא</button>
+      <button id="importBtn" title="ייבוא מקובץ">⬆️ ייבוא</button>
+      <input type="file" id="importFile" accept=".json" hidden>
+      <button id="themeBtn" title="החלף ערכת נושא">🌙</button>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <section class="stats" id="stats"></section>
+
+  <!-- Equity curve -->
+  <section class="panel">
+    <div class="panel-head"><h2>עקומת הון (רווח מצטבר)</h2><span class="muted" id="equityRange" style="font-size:12px"></span></div>
+    <div class="chart-box" id="chartBox"><div class="empty-hint">אין עדיין נתונים להצגה. הוסף עסקה כדי להתחיל.</div></div>
+  </section>
+
+  <!-- Trades table -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>עסקאות</h2>
+      <div class="filters">
+        <input type="search" id="search" placeholder="חיפוש סימבול / תגית...">
+        <select id="filterDir">
+          <option value="">כל הכיוונים</option>
+          <option value="long">לונג</option>
+          <option value="short">שורט</option>
+        </select>
+        <select id="filterResult">
+          <option value="">כל התוצאות</option>
+          <option value="win">רווחיות</option>
+          <option value="loss">הפסדיות</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort="date">תאריך</th>
+            <th data-sort="symbol">סימבול</th>
+            <th data-sort="direction">כיוון</th>
+            <th data-sort="qty">כמות</th>
+            <th data-sort="entry">כניסה</th>
+            <th data-sort="exit">יציאה</th>
+            <th data-sort="pnl">רווח/הפסד</th>
+            <th data-sort="rr">R</th>
+            <th>אסטרטגיה</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div id="tableEmpty" class="empty-hint" style="display:none">לא נמצאו עסקאות התואמות את הסינון.</div>
+  </section>
+</div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitle">עסקה חדשה</h2>
+    <form id="tradeForm">
+      <input type="hidden" id="tradeId">
+      <div class="form-grid">
+        <div class="field">
+          <label>סימבול</label>
+          <input id="f_symbol" placeholder="לדוגמה AAPL" required autocomplete="off">
+        </div>
+        <div class="field">
+          <label>תאריך</label>
+          <input id="f_date" type="date" required>
+        </div>
+        <div class="field" style="grid-column: span 2;">
+          <label>כיוון</label>
+          <div class="seg" id="dirSeg">
+            <button type="button" data-dir="long" class="active-long">לונג ▲</button>
+            <button type="button" data-dir="short">שורט ▼</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>כמות</label>
+          <input id="f_qty" type="number" step="any" min="0" placeholder="0" required>
+        </div>
+        <div class="field">
+          <label>מחיר כניסה</label>
+          <input id="f_entry" type="number" step="any" placeholder="0.00" required>
+        </div>
+        <div class="field">
+          <label>מחיר יציאה</label>
+          <input id="f_exit" type="number" step="any" placeholder="0.00" required>
+        </div>
+        <div class="field">
+          <label>סטופ לוס <span class="muted">(אופציונלי)</span></label>
+          <input id="f_stop" type="number" step="any" placeholder="0.00">
+        </div>
+        <div class="field">
+          <label>עמלות <span class="muted">(אופציונלי)</span></label>
+          <input id="f_fees" type="number" step="any" placeholder="0.00">
+        </div>
+        <div class="field">
+          <label>אסטרטגיה</label>
+          <input id="f_strategy" placeholder="פריצה / חזרה לממוצע..." autocomplete="off" list="stratList">
+          <datalist id="stratList"></datalist>
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label>תגיות <span class="muted">(מופרדות בפסיק)</span></label>
+        <input id="f_tags" placeholder="FOMO, מגמה, חדשות" autocomplete="off">
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label>הערות</label>
+        <textarea id="f_notes" placeholder="מה עבד? מה אפשר לשפר?"></textarea>
+      </div>
+      <div class="form-foot">
+        <button type="button" id="cancelBtn">ביטול</button>
+        <button type="submit" class="btn-primary">שמור עסקה</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  const KEY = "trading-journal-v1";
+  const $ = s => document.querySelector(s);
+  const fmt = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 2 });
+  const money = n => (n < 0 ? '-' : '') + '$' + fmt.format(Math.abs(n));
+
+  let trades = load();
+  let sortKey = 'date', sortDir = -1, currentDir = 'long';
+
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+  function save(){ localStorage.setItem(KEY, JSON.stringify(trades)); }
+
+  function pnlOf(t){
+    const gross = (t.exit - t.entry) * t.qty * (t.direction === 'long' ? 1 : -1);
+    return gross - (t.fees || 0);
+  }
+  function rrOf(t){
+    if (t.stop == null || t.stop === '' || isNaN(t.stop)) return null;
+    const risk = Math.abs(t.entry - t.stop) * t.qty;
+    if (!risk) return null;
+    return pnlOf(t) / risk;
+  }
+
+  function toast(msg){
+    const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('show'), 2200);
+  }
+
+  /* ---------- Stats ---------- */
+  function renderStats(){
+    const box = $('#stats');
+    const n = trades.length;
+    const pnls = trades.map(pnlOf);
+    const total = pnls.reduce((a,b)=>a+b,0);
+    const wins = pnls.filter(p=>p>0), losses = pnls.filter(p=>p<0);
+    const winRate = n ? (wins.length / n * 100) : 0;
+    const grossWin = wins.reduce((a,b)=>a+b,0);
+    const grossLoss = Math.abs(losses.reduce((a,b)=>a+b,0));
+    const pf = grossLoss ? grossWin / grossLoss : (grossWin ? Infinity : 0);
+    const avgWin = wins.length ? grossWin / wins.length : 0;
+    const avgLoss = losses.length ? grossLoss / losses.length : 0;
+    const best = n ? Math.max(...pnls) : 0;
+
+    const cards = [
+      { label: '💰 רווח נקי', value: money(total), cls: total>0?'pos':total<0?'neg':'', sub: `${n} עסקאות` },
+      { label: '🎯 אחוז הצלחה', value: winRate.toFixed(0)+'%', cls: winRate>=50?'pos':'', sub: `${wins.length} ניצחונות · ${losses.length} הפסדים` },
+      { label: '⚖️ פרופיט פקטור', value: pf===Infinity?'∞':fmt.format(pf), cls: pf>=1.5?'pos':pf<1&&n?'neg':'', sub: 'רווח / הפסד גולמי' },
+      { label: '📊 ממוצע רווח/הפסד', value: avgLoss?fmt.format(avgWin/(avgLoss||1)):'—', cls:'', sub: `${money(avgWin)} · ${money(-avgLoss)}` },
+      { label: '🏆 העסקה הטובה', value: money(best), cls: best>0?'pos':'', sub: 'רווח שיא בעסקה' },
+    ];
+    box.innerHTML = cards.map(c => `
+      <div class="stat">
+        <div class="label">${c.label}</div>
+        <div class="value ${c.cls}">${c.value}</div>
+        <div class="sub">${c.sub}</div>
+      </div>`).join('');
+  }
+
+  /* ---------- Equity curve (inline SVG) ---------- */
+  function renderChart(){
+    const box = $('#chartBox');
+    if (!trades.length){ box.innerHTML = '<div class="empty-hint">אין עדיין נתונים להצגה. הוסף עסקה כדי להתחיל.</div>'; $('#equityRange').textContent=''; return; }
+    const ordered = [...trades].sort((a,b)=> (a.date+a.id).localeCompare(b.date+b.id));
+    let cum = 0; const pts = ordered.map(t => (cum += pnlOf(t)));
+    const series = [0, ...pts];
+    const W = box.clientWidth || 800, H = 240, pad = 34;
+    const min = Math.min(...series), max = Math.max(...series);
+    const range = (max - min) || 1;
+    const x = i => pad + (series.length===1?0:i/(series.length-1))*(W-pad*1.4);
+    const y = v => H-pad - ((v-min)/range)*(H-pad*1.6);
+    // In RTL we want time flowing right->left; flip x
+    const xr = i => W - x(i);
+    const line = series.map((v,i)=>`${i?'L':'M'}${xr(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const area = `${line} L${xr(series.length-1).toFixed(1)},${(H-pad).toFixed(1)} L${xr(0).toFixed(1)},${(H-pad).toFixed(1)} Z`;
+    const zeroY = y(0);
+    const stroke = pts[pts.length-1] >= 0 ? 'var(--green)' : 'var(--red)';
+    const gridLines = [0,.25,.5,.75,1].map(f=>{
+      const val = min + range*f, gy = y(val);
+      return `<line x1="${pad}" x2="${W-pad*0.4}" y1="${gy}" y2="${gy}" stroke="var(--border)" stroke-width="1"/>
+              <text x="${W-pad*0.4}" y="${gy-4}" fill="var(--text-dim)" font-size="10" text-anchor="end">${money(val)}</text>`;
+    }).join('');
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <defs><linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${stroke}" stop-opacity=".28"/>
+        <stop offset="1" stop-color="${stroke}" stop-opacity="0"/>
+      </linearGradient></defs>
+      ${gridLines}
+      ${(min<0&&max>0)?`<line x1="${pad}" x2="${W-pad*0.4}" y1="${zeroY}" y2="${zeroY}" stroke="var(--text-dim)" stroke-dasharray="4 4" stroke-width="1"/>`:''}
+      <path d="${area}" fill="url(#grad)"/>
+      <path d="${line}" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+      ${series.map((v,i)=>i?`<circle cx="${xr(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="${stroke}"><title>עסקה ${i}: ${money(v)}</title></circle>`:'').join('')}
+    </svg>`;
+    $('#equityRange').textContent = `${ordered[0].date} — ${ordered[ordered.length-1].date}`;
+  }
+
+  /* ---------- Table ---------- */
+  function filtered(){
+    const q = $('#search').value.trim().toLowerCase();
+    const fd = $('#filterDir').value, fr = $('#filterResult').value;
+    let list = trades.filter(t => {
+      if (fd && t.direction !== fd) return false;
+      const p = pnlOf(t);
+      if (fr === 'win' && p <= 0) return false;
+      if (fr === 'loss' && p >= 0) return false;
+      if (q){
+        const hay = (t.symbol+' '+(t.strategy||'')+' '+(t.tags||[]).join(' ')).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    list.sort((a,b)=>{
+      let va, vb;
+      if (sortKey==='pnl'){ va=pnlOf(a); vb=pnlOf(b); }
+      else if (sortKey==='rr'){ va=rrOf(a)??-1e9; vb=rrOf(b)??-1e9; }
+      else { va=a[sortKey]; vb=b[sortKey]; }
+      if (typeof va==='string') return sortDir*va.localeCompare(vb);
+      return sortDir*((va>vb)-(va<vb));
+    });
+    return list;
+  }
+
+  function renderTable(){
+    const list = filtered();
+    const tb = $('#tbody');
+    $('#tableEmpty').style.display = list.length ? 'none' : 'block';
+    tb.innerHTML = list.map(t => {
+      const p = pnlOf(t), rr = rrOf(t);
+      const tags = (t.tags||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join('');
+      return `<tr>
+        <td class="num">${t.date}</td>
+        <td><strong>${esc(t.symbol)}</strong></td>
+        <td><span class="pill pill-${t.direction}">${t.direction==='long'?'לונג':'שורט'}</span></td>
+        <td class="num">${fmt.format(t.qty)}</td>
+        <td class="num">${fmt.format(t.entry)}</td>
+        <td class="num">${fmt.format(t.exit)}</td>
+        <td class="num ${p>0?'pos':p<0?'neg':''}"><strong>${money(p)}</strong></td>
+        <td class="num ${rr>0?'pos':rr<0?'neg':''}">${rr==null?'—':fmt.format(rr)+'R'}</td>
+        <td>${esc(t.strategy||'')} ${tags}</td>
+        <td class="row-actions" style="white-space:nowrap">
+          <button class="icon-btn edit" data-id="${t.id}" title="עריכה">✏️</button>
+          <button class="icon-btn del" data-id="${t.id}" title="מחיקה">🗑️</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function refreshStrategies(){
+    const set = [...new Set(trades.map(t=>t.strategy).filter(Boolean))];
+    $('#stratList').innerHTML = set.map(s=>`<option value="${esc(s)}">`).join('');
+  }
+
+  function renderAll(){ renderStats(); renderChart(); renderTable(); refreshStrategies(); }
+
+  /* ---------- Modal ---------- */
+  function openModal(t){
+    $('#tradeForm').reset();
+    $('#tradeId').value = t ? t.id : '';
+    $('#modalTitle').textContent = t ? 'עריכת עסקה' : 'עסקה חדשה';
+    setDir(t ? t.direction : 'long');
+    if (t){
+      $('#f_symbol').value = t.symbol; $('#f_date').value = t.date;
+      $('#f_qty').value = t.qty; $('#f_entry').value = t.entry; $('#f_exit').value = t.exit;
+      $('#f_stop').value = t.stop ?? ''; $('#f_fees').value = t.fees ?? '';
+      $('#f_strategy').value = t.strategy || ''; $('#f_tags').value = (t.tags||[]).join(', ');
+      $('#f_notes').value = t.notes || '';
+    } else {
+      $('#f_date').value = new Date().toISOString().slice(0,10);
+    }
+    $('#overlay').classList.add('open');
+    setTimeout(()=>$('#f_symbol').focus(), 50);
+  }
+  function closeModal(){ $('#overlay').classList.remove('open'); }
+  function setDir(d){
+    currentDir = d;
+    document.querySelectorAll('#dirSeg button').forEach(b=>{
+      const on = b.dataset.dir === d;
+      b.className = on ? (d==='long'?'active-long':'active-short') : '';
+    });
+  }
+
+  /* ---------- Events ---------- */
+  $('#addBtn').onclick = ()=>openModal(null);
+  $('#cancelBtn').onclick = closeModal;
+  $('#overlay').onclick = e => { if (e.target === $('#overlay')) closeModal(); };
+  document.addEventListener('keydown', e => { if (e.key==='Escape') closeModal(); });
+  document.querySelectorAll('#dirSeg button').forEach(b => b.onclick = ()=>setDir(b.dataset.dir));
+
+  $('#tradeForm').onsubmit = e => {
+    e.preventDefault();
+    const id = $('#tradeId').value || (Date.now().toString(36) + Math.random().toString(36).slice(2,6));
+    const tags = $('#f_tags').value.split(',').map(s=>s.trim()).filter(Boolean);
+    const stopV = $('#f_stop').value;
+    const rec = {
+      id, symbol: $('#f_symbol').value.trim().toUpperCase(),
+      date: $('#f_date').value, direction: currentDir,
+      qty: +$('#f_qty').value, entry: +$('#f_entry').value, exit: +$('#f_exit').value,
+      stop: stopV==='' ? null : +stopV, fees: +$('#f_fees').value || 0,
+      strategy: $('#f_strategy').value.trim(), tags, notes: $('#f_notes').value.trim()
+    };
+    const idx = trades.findIndex(t=>t.id===id);
+    if (idx>=0) trades[idx] = rec; else trades.push(rec);
+    save(); renderAll(); closeModal();
+    toast(idx>=0 ? 'העסקה עודכנה ✓' : 'העסקה נוספה ✓');
+  };
+
+  $('#tbody').onclick = e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    const id = btn.dataset.id;
+    if (btn.classList.contains('edit')) openModal(trades.find(t=>t.id===id));
+    else if (btn.classList.contains('del')){
+      if (confirm('למחוק את העסקה?')){ trades = trades.filter(t=>t.id!==id); save(); renderAll(); toast('העסקה נמחקה'); }
+    }
+  };
+
+  ['#search','#filterDir','#filterResult'].forEach(s => $(s).oninput = renderTable);
+  document.querySelectorAll('th[data-sort]').forEach(th => th.onclick = ()=>{
+    const k = th.dataset.sort;
+    if (sortKey===k) sortDir*=-1; else { sortKey=k; sortDir = k==='date'?-1:1; }
+    renderTable();
+  });
+
+  /* Theme */
+  const savedTheme = localStorage.getItem('tj-theme') || 'dark';
+  if (savedTheme==='light') document.documentElement.setAttribute('data-theme','light');
+  $('#themeBtn').textContent = savedTheme==='light' ? '☀️' : '🌙';
+  $('#themeBtn').onclick = ()=>{
+    const light = document.documentElement.getAttribute('data-theme')==='light';
+    if (light){ document.documentElement.removeAttribute('data-theme'); localStorage.setItem('tj-theme','dark'); $('#themeBtn').textContent='🌙'; }
+    else { document.documentElement.setAttribute('data-theme','light'); localStorage.setItem('tj-theme','light'); $('#themeBtn').textContent='☀️'; }
+    renderChart();
+  };
+
+  /* Export / Import */
+  $('#exportBtn').onclick = ()=>{
+    const blob = new Blob([JSON.stringify(trades,null,2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `trading-journal-${new Date().toISOString().slice(0,10)}.json`;
+    a.click(); URL.revokeObjectURL(a.href);
+    toast('הנתונים יוצאו ✓');
+  };
+  $('#importBtn').onclick = ()=>$('#importFile').click();
+  $('#importFile').onchange = e => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!Array.isArray(data)) throw 0;
+        const merge = trades.length && confirm('לאחד עם העסקאות הקיימות? (ביטול = החלפה מלאה)');
+        trades = merge ? [...trades, ...data] : data;
+        save(); renderAll(); toast(`יובאו ${data.length} עסקאות ✓`);
+      } catch { toast('קובץ לא תקין ✗'); }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  };
+
+  window.addEventListener('resize', ()=>{ clearTimeout(window._rz); window._rz=setTimeout(renderChart,150); });
+
+  /* Seed demo data on first ever visit */
+  if (!localStorage.getItem(KEY) && !trades.length){
+    const demo = [
+      { symbol:'AAPL', date:'2026-08-03', direction:'long', qty:50, entry:210, exit:218.5, stop:206, fees:2, strategy:'פריצה', tags:['מגמה'], notes:'פריצת התנגדות עם ווליום' },
+      { symbol:'TSLA', date:'2026-08-05', direction:'short', qty:20, entry:245, exit:238, stop:250, fees:2, strategy:'חזרה לממוצע', tags:['ריברסל'], notes:'' },
+      { symbol:'NVDA', date:'2026-08-07', direction:'long', qty:15, entry:120, exit:116, stop:117, fees:1.5, strategy:'פריצה', tags:['FOMO'], notes:'נכנסתי מאוחר מדי' },
+      { symbol:'MSFT', date:'2026-08-10', direction:'long', qty:30, entry:430, exit:441, stop:424, fees:2, strategy:'המשך מגמה', tags:['מגמה'], notes:'' },
+    ].map(d => ({...d, id: Date.now().toString(36)+Math.random().toString(36).slice(2,6)}));
+    trades = demo; save();
+  }
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
